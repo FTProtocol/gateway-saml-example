@@ -1,0 +1,93 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: saml-auth-service
+
+  # SAML 2.0 Configuration
+  security:
+    saml2:
+      relyingparty:
+        registration:
+          # Example configuration for Okta (replace with your IdP)
+          okta:
+            assertingparty:
+              # Your IdP metadata URL
+              metadata-uri: ${SAML_IDP_METADATA_URI:https://your-idp.com/saml2/idp/metadata}
+              # Alternative: specify individual properties
+              # entity-id: https://your-idp.com
+              # sso-url: https://your-idp.com/saml2/idp/sso
+              # verification-credentials:
+              #   - certificate-location: classpath:idp-certificate.crt
+            
+            # Service Provider (this application) configuration
+            entity-id: ${SAML_SP_ENTITY_ID:http://localhost:8081/saml2/service-provider-metadata/okta}
+            acs:
+              location: ${SAML_ACS_URL:http://localhost:8081/login/saml2/sso/okta}
+            
+            # Optional: Configure signing
+            # signing:
+            #   credentials:
+            #     - private-key-location: classpath:sp-private-key.pem
+            #       certificate-location: classpath:sp-certificate.crt
+
+          # Configuration for ADFS
+          adfs:
+            assertingparty:
+              metadata-uri: ${SAML_IDP_METADATA_URI:https://your-adfs-server/FederationMetadata/2007-06/FederationMetadata.xml}
+              # If you want to specify individual properties instead of metadata-uri, uncomment below:
+              # entity-id: https://your-adfs-server/adfs/services/trust
+              # sso-url: https://your-adfs-server/adfs/ls/
+              # verification-credentials:
+              #   - certificate-location: classpath:adfs-certificate.crt
+            entity-id: ${SAML_SP_ENTITY_ID:http://localhost:8081/saml2/service-provider-metadata/adfs}
+            acs:
+              location: ${SAML_ACS_URL:http://localhost:8081/login/saml2/sso/adfs}
+            # Optional: Configure signing
+            # signing:
+            #   credentials:
+            #     - private-key-location: classpath:sp-private-key.pem
+            #       certificate-location: classpath:sp-certificate.crt
+
+  # Session configuration with Redis
+  session:
+    store-type: redis
+    redis:
+      flush-mode: on_save
+      namespace: spring:session:saml
+    timeout: 1800s  # 30 minutes
+
+  # Redis configuration
+  data:
+    redis:
+      host: redis
+      port: 6379
+      password: ${REDIS_PASSWORD:}
+      timeout: 60000ms
+
+# JWT Configuration
+jwt:
+  secret: ${JWT_SECRET:MyVerySecureSecretKeyForJWTTokenGenerationAndValidation1234567890}
+  expiration: 3600  # 1 hour in seconds
+
+# Gateway URL for redirects
+gateway:
+  url: ${GATEWAY_URL:http://localhost:8080}
+
+# Logging
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.opensaml: DEBUG
+    com.example.auth: DEBUG
+
+# Management/Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
